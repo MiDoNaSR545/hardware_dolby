@@ -12,6 +12,7 @@ import org.lunaris.dolby.DolbyConstants
 import org.lunaris.dolby.data.DolbyRepository
 import org.lunaris.dolby.domain.models.*
 import org.lunaris.dolby.service.DolbyEffectService
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -27,6 +28,7 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
     
     private var speakerStateJob: Job? = null
     private var profileChangeJob: Job? = null
+    private var spatialAudioStateJob: Job? = null
     private var isCleared = false
 
     init {
@@ -34,6 +36,7 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
         loadSettings()
         observeSpeakerState()
         observeProfileChanges()
+        observeSpatialAudioChanges()
     }
     
     private fun observeSpeakerState() {
@@ -54,6 +57,17 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
             repository.currentProfile.collect {
                 if (!isCleared) {
                     DolbyConstants.dlog(TAG, "Profile changed to: $it")
+                    loadSettings()
+                }
+            }
+        }
+    }
+
+    private fun observeSpatialAudioChanges() {
+        spatialAudioStateJob?.cancel()
+        spatialAudioStateJob = viewModelScope.launch {
+            repository.spatialAudioStateVersion.drop(1).collect {
+                if (!isCleared) {
                     loadSettings()
                 }
             }
@@ -99,7 +113,8 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
                         settings = settings,
                         profileSettings = profileSettings,
                         currentPresetName = repository.getPresetName(profile),
-                        isOnSpeaker = repository.isOnSpeaker.value
+                        isOnSpeaker = repository.isOnSpeaker.value,
+                        spatialAudio = repository.getSpatialAudioState()
                     )
                 }
             } catch (e: Exception) {
@@ -309,6 +324,28 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
             repository.updateSpeakerState()
         }
     }
+
+    fun setSpatialAudioEnabled(enabled: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                repository.setSpatialAudioEnabled(enabled)
+                loadSettings()
+            } catch (e: Exception) {
+                DolbyConstants.dlog(TAG, "Error setting spatial audio: ${e.message}")
+            }
+        }
+    }
+
+    fun setHeadTrackingEnabled(enabled: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                repository.setHeadTrackingEnabled(enabled)
+                loadSettings()
+            } catch (e: Exception) {
+                DolbyConstants.dlog(TAG, "Error setting head tracking: ${e.message}")
+            }
+        }
+    }
     
     override fun onCleared() {
         DolbyConstants.dlog(TAG, "ViewModel onCleared")
@@ -318,6 +355,8 @@ class DolbyViewModel(application: Application) : AndroidViewModel(application) {
         speakerStateJob = null
         profileChangeJob?.cancel()
         profileChangeJob = null
+        spatialAudioStateJob?.cancel()
+        spatialAudioStateJob = null
         repository.close()
         super.onCleared()
     }

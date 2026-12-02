@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.rounded.SpatialAudio
+import androidx.compose.material.icons.rounded.SpatialTracking
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -147,6 +149,7 @@ fun ModernAdvancedSettingsScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ModernAdvancedSettingsContent(
     state: DolbyUiState.Success,
@@ -283,6 +286,50 @@ private fun ModernAdvancedSettingsContent(
                 }
             }
             
+            if (state.spatialAudio.supported) {
+                item {
+                    val spatial = state.spatialAudio
+                    val showHeadTracking = spatial.enabled && spatial.headTrackingAvailable
+                    ModernSettingsCard(
+                        title = stringResource(R.string.dolby_spatial_audio),
+                        icon = Icons.Rounded.SpatialAudio
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ModernSettingSwitch(
+                                title = stringResource(R.string.dolby_spatial_audio),
+                                subtitle = stringResource(
+                                    if (spatial.available) {
+                                        R.string.dolby_spatial_audio_summary
+                                    } else {
+                                        R.string.dolby_spatial_audio_unavailable
+                                    }
+                                ),
+                                checked = spatial.enabled,
+                                enabled = spatial.available,
+                                onCheckedChange = { viewModel.setSpatialAudioEnabled(it) },
+                                icon = Icons.Rounded.SpatialAudio
+                            )
+
+                            AnimatedVisibility(
+                                visible = showHeadTracking,
+                                enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                                    expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                                exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                    shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                            ) {
+                                ModernSettingSwitch(
+                                    title = stringResource(R.string.dolby_head_tracking),
+                                    subtitle = stringResource(R.string.dolby_head_tracking_summary),
+                                    checked = spatial.headTrackingEnabled,
+                                    onCheckedChange = { viewModel.setHeadTrackingEnabled(it) },
+                                    icon = Icons.Rounded.SpatialTracking
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             if (state.settings.currentProfile != 0) {
                 item {
                     ModernSettingsCard(

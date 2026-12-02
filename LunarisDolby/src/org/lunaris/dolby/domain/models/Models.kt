@@ -57,13 +57,22 @@ data class BandGain(
     val gain: Int = 0
 )
 
+data class SpatialAudioState(
+    val supported: Boolean = false,
+    val available: Boolean = false,
+    val enabled: Boolean = false,
+    val headTrackingAvailable: Boolean = false,
+    val headTrackingEnabled: Boolean = false
+)
+
 sealed class DolbyUiState {
     object Loading : DolbyUiState()
     data class Success(
         val settings: DolbySettings,
         val profileSettings: ProfileSettings,
         val currentPresetName: String,
-        val isOnSpeaker: Boolean
+        val isOnSpeaker: Boolean,
+        val spatialAudio: SpatialAudioState = SpatialAudioState()
     ) : DolbyUiState()
     data class Error(val message: String) : DolbyUiState()
 }

@@ -252,6 +252,7 @@ fun ModernSettingSwitch(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     icon: ImageVector? = null
 ) {
     val haptic = rememberHapticFeedback()
@@ -307,6 +308,7 @@ fun ModernSettingSwitch(
             
             Switch(
                 checked = checked,
+                enabled = enabled,
                 onCheckedChange = { 
                     scope.launch {
                         haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.DOUBLE_CLICK)
